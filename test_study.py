@@ -19,6 +19,16 @@ class ResearchPrimitiveTests(unittest.TestCase):
             expected = LogisticRegression(C=1., fit_intercept=False, max_iter=2000).fit(x, y).coef_[0]
             np.testing.assert_allclose(theta, expected)
 
+    def test_draw_covariance_matches_logistic_hessian(self):
+        x = np.array([[1., -2.], [1., -1.], [1., 1.], [1., 2.]])
+        y = np.array([0, 0, 1, 1])
+        theta, samples = laplace_draws(x, y, 10000, 13)
+        p = expit(x @ theta)
+        hessian = x.T @ ((p * (1 - p))[:, None] * x) + np.eye(2)
+        np.testing.assert_allclose(np.cov(samples, rowvar=False), np.linalg.inv(hessian),
+                                   atol=.02, rtol=.06)
+        np.testing.assert_array_equal(samples, laplace_draws(x, y, 10000, 13)[1])
+
 
 if __name__ == "__main__":
     unittest.main()
